@@ -41,6 +41,16 @@ class Report:
         return (self.spent + self.held) * 100 >= self.limit * self.alert_percent
 
 
+@dataclass(frozen=True)
+class Reservation:
+    """An unresolved hold with its original UTC date and non-sensitive label."""
+
+    ticket: str
+    day: str
+    label: str
+    estimate: int
+
+
 def _starts(day: date):
     return {
         "daily": day.isoformat(),
@@ -166,6 +176,13 @@ class Budget:
         """Return unresolved ticket IDs and estimates across all months."""
         with self._transaction(write=False) as db:
             return dict(db.execute("SELECT ticket, estimate FROM calls WHERE actual IS NULL"))
+
+    def pending_details(self) -> list[Reservation]:
+        """Return unresolved reservations oldest first, without request keys."""
+        with self._transaction(write=False) as db:
+            return [Reservation(*row) for row in db.execute(
+                "SELECT ticket, day, label, estimate FROM calls "
+                "WHERE actual IS NULL ORDER BY day, rowid")]
 
     def settle(self, ticket: str, actual: int) -> None:
         """Record a charge against the original windows, including overruns."""

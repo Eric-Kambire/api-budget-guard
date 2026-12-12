@@ -162,6 +162,22 @@ class BudgetTests(unittest.TestCase):
             self.b.run(90, send, lambda response: 1)
         send.assert_not_called()
 
+    def test_pending_details_keep_original_date_and_label(self):
+        self.day.return_value = date(2026, 11, 3)
+        old = self.b.reserve(7, label="old", key="secret")
+        self.day.return_value = date(2026, 12, 12)
+        first = self.b.reserve(9, label="same")
+        second = self.b.reserve(9, label="same")
+        settled = self.b.reserve(5, label="done")
+        self.b.settle(settled, 4)
+        details = self.b.pending_details()
+        self.assertEqual([(r.ticket, r.day, r.label, r.estimate) for r in details],
+                         [(old, "2026-11-03", "old", 7),
+                          (first, "2026-12-12", "same", 9),
+                          (second, "2026-12-12", "same", 9)])
+        self.assertEqual(self.b.pending(), {old: 7, first: 9, second: 9})
+        self.assertNotIn("secret", repr(details))
+
     def test_aggregates_include_pending(self):
         self.b.settle(self.b.reserve(35, label="a"), 12)
         self.b.reserve(16, label="a")
