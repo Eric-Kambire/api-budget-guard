@@ -1,0 +1,29 @@
+name: Public project metrics
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 15 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/adoption.yml
+      - tools/adoption.py
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record public counts in the run summary
+        run: |
+          python3 -m tools.adoption > metrics.json
+          cat metrics.json
+          echo '### Public project metrics' >> "$GITHUB_STEP_SUMMARY"
+          echo '    ' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' metrics.json >> "$GITHUB_STEP_SUMMARY"

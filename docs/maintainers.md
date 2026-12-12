@@ -11,6 +11,6 @@
 
 ## Public adoption data
 
-From a checkout, run `python -m tools.adoption`. This optional command makes read-only requests to GitHub, PyPI and PyPI Stats. No credentials are needed. It never fetches the package itself. It reports the prior 12 months of merged PRs, an estimate of unique outside authors, and PyPI Stats' last-month total if the registry metadata links to this repository. No background collection runs in the library.
+The [public project metrics workflow](https://github.com/NewFlipper/api-budget-guard/actions/workflows/adoption.yml) writes a read-only summary each Monday at 15:17 UTC, on changes to the report, and on manual runs. From a checkout, run `python -m tools.adoption`. This optional command makes read-only requests to GitHub, PyPI and PyPI Stats. No credentials are needed. It never fetches the package itself. It reports the prior 12 months of merged PRs, an estimate of unique outside authors, and PyPI Stats' last-month total if the registry metadata links to this repository. No background collection runs in the library.
 
 Counts are indicators. Deleted accounts, changed associations, service limits, registry lag and bot classification can affect the results. Check the underlying pull requests before relying on the count. Unknown data is marked unavailable. A download is not a unique user. The report does not determine eligibility for any third-party program.

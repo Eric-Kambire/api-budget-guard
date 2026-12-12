@@ -11,3 +11,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      development:
+        patterns: ["*"]
+    open-pull-requests-limit: 1

@@ -1,5 +1,7 @@
 # API Budget Guard
 
+[![Checks](https://github.com/NewFlipper/api-budget-guard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NewFlipper/api-budget-guard/actions/workflows/ci.yml)
+
 Give several Python workers one shared API budget. Each worker reserves the maximum expected cost **before** it sends a request. When the provider reports usage, the worker records the final charge and releases the difference.
 
 If two requests each need $2 and only $3 remains, one gets through. The other raises `BudgetExceeded` before its callback runs.

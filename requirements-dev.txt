@@ -1,5 +1,5 @@
-build>=1.2,<2
-twine>=6,<8
-coverage[toml]>=7.6,<8
-ruff>=0.9,<1
-bandit>=1.8,<2
+build>=1.6.1,<2
+twine>=7.0,<8
+coverage[toml]>=7.16.2,<8
+ruff>=0.17.7,<1
+bandit>=1.9.4,<2
