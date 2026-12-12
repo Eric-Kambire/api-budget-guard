@@ -1,0 +1,16 @@
+name: Feature request
+description: Propose a new use case or provider format
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What task are you trying to complete?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: What should the result look like?
+      description: Include a fictional input and expected output. Remove any credentials.
+    validations:
+      required: true

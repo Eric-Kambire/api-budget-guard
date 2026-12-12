@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a calculation, ledger, or CLI failure
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic usage data. Never share API keys, prompts, databases, or private billing data.
+  - type: input
+    id: versions
+    attributes:
+      label: Package version, Python version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Include fictional limits, charges and relevant command or code.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed results
+    validations:
+      required: true

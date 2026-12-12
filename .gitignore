@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local budget ledgers
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+# Local dashboard exports
+*.html
+*.db
+*.db-*
