@@ -16,7 +16,7 @@ class PricingTests(unittest.TestCase):
 
     def test_reject_ambiguous_amounts(self):
         for value in (True, 0.1, "1.0000001", "1e-80", None, "-2", "NaN", "inf", "x", "1e40"):
-            with self.subTest(value=value), self.assertRaises(ValueError):
+            with self.subTest(value=value), self.assertRaises((TypeError, ValueError)):
                 usd(value)
 
     def test_round_once_and_require_cache_rates(self):
@@ -27,28 +27,35 @@ class PricingTests(unittest.TestCase):
                 Rates(1, 2).cost(usage)
 
     def test_anthropic(self):
-        data = dict(input_tokens=100, output_tokens=50,
-                    cache_read_input_tokens=15, cache_creation_input_tokens=20)
+        data = {"input_tokens": 100,
+                "output_tokens": 50,
+                "cache_read_input_tokens": 15,
+                "cache_creation_input_tokens": 20}
         usage = read_usage("anthropic", data)
         self.assertEqual(usage, Usage(100, 50, 15, 20))
         self.assertEqual(Rates(1, 2, "0.1", "1.25").cost(usage), 227)
 
     def test_gemini(self):
-        data = dict(promptTokenCount=105, cachedContentTokenCount=5,
-                    candidatesTokenCount=80, thoughtsTokenCount=20)
+        data = {"promptTokenCount": 105,
+                "cachedContentTokenCount": 5,
+                "candidatesTokenCount": 80,
+                "thoughtsTokenCount": 20}
         self.assertEqual(read_usage("gemini", data), Usage(100, 100, 5))
 
     def test_openai_chat_and_responses(self):
-        chat = dict(prompt_tokens=100, completion_tokens=20,
-                    prompt_tokens_details={"cached_tokens": 60})
-        response = dict(input_tokens=100, output_tokens=20,
-                        input_tokens_details={"cached_tokens": 60, "cache_write_tokens": 10})
+        chat = {"prompt_tokens": 100,
+                "completion_tokens": 20,
+                "prompt_tokens_details": {"cached_tokens": 60}}
+        response = {"input_tokens": 100,
+                    "output_tokens": 20,
+                    "input_tokens_details": {"cached_tokens": 60, "cache_write_tokens": 10}}
         self.assertEqual(read_usage("OpenAI", chat), Usage(40, 20, 60))
         self.assertEqual(read_usage("openai", response), Usage(30, 20, 60, 10))
 
     def test_xai_handles_reasoning_once(self):
-        data = dict(prompt_tokens=100, completion_tokens=40,
-                    completion_tokens_details={"reasoning_tokens": 30})
+        data = {"prompt_tokens": 100,
+                "completion_tokens": 40,
+                "completion_tokens_details": {"reasoning_tokens": 30}}
         self.assertEqual(read_usage("xai", dict(data, total_tokens=170)), Usage(100, 70))
         self.assertEqual(read_usage("xai", dict(data, total_tokens=140)), Usage(100, 40))
         with self.assertRaises(ValueError):
@@ -58,8 +65,9 @@ class PricingTests(unittest.TestCase):
 
     def test_invalid_responses(self):
         for name, data in [("other", {}), ("openai", None), ("anthropic", {}),
-                           ("openai", dict(input_tokens_details="broken", input_tokens=5)),
-                           ("gemini", dict(promptTokenCount=1, cachedContentTokenCount=2,
-                                           candidatesTokenCount=1))]:
-            with self.assertRaises((KeyError, ValueError)):
+                           ("openai", {"input_tokens_details": "broken", "input_tokens": 5}),
+                           ("gemini", {"promptTokenCount": 1,
+                                       "cachedContentTokenCount": 2,
+                                       "candidatesTokenCount": 1})]:
+            with self.assertRaises((KeyError, TypeError, ValueError)):
                 read_usage(name, data)

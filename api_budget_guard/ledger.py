@@ -1,10 +1,11 @@
 """Atomic preflight checks, reservations and reconciliation in SQLite."""
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, TypeVar
+from typing import TypeVar
 from uuid import uuid4
 
 from .pricing import amount, money

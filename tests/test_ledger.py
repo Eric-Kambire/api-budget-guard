@@ -97,8 +97,8 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(self.b.reports(date(2026, 12, 31))[2].spent, 35)
 
     def test_later_limit_failure_rolls_back_earlier_updates(self):
-        for name, limits in (("w", dict(weekly_limit=20, monthly_limit=60)),
-                             ("m", dict(weekly_limit=60, monthly_limit=20))):
+        for name, limits in (("w", {"weekly_limit": 20, "monthly_limit": 60}),
+                             ("m", {"weekly_limit": 60, "monthly_limit": 20})):
             b = Budget(self.path.parent / name, daily_limit=100, **limits)
             with self.assertRaises(BudgetExceeded):
                 b.reserve(30, key="ok-to-retry")
@@ -155,7 +155,7 @@ class BudgetTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             self.b.run(10, Mock(side_effect=TimeoutError), lambda response: 0)
         with self.assertRaises(KeyError):
-            self.b.run(20, lambda: {}, lambda response: response["charge"])
+            self.b.run(20, dict, lambda response: response["charge"])
         self.assertEqual(sorted(self.b.pending().values()), [10, 20])
         send = Mock()
         with self.assertRaises(BudgetExceeded):

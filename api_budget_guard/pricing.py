@@ -14,7 +14,7 @@ def amount(value: int) -> int:
 def usd(value: str | int | Decimal) -> int:
     """Convert dollars to integer microdollars without silently rounding."""
     if isinstance(value, (float, bool)) or not isinstance(value, (str, int, Decimal)):
-        raise ValueError("Use a string, integer or Decimal for USD")
+        raise TypeError("Use a string, integer or Decimal for USD")
     try:
         dollars = Decimal(value)
     except InvalidOperation as exc:
@@ -81,7 +81,7 @@ class Rates:
 def read_usage(provider: str, data: Mapping) -> Usage:
     """Normalize a final usage object from a provider's JSON response."""
     if not isinstance(data, Mapping):
-        raise ValueError("Expected a usage dictionary")
+        raise TypeError("Expected a usage dictionary")
     provider = provider.lower()
     if provider == "anthropic":
         return Usage(data["input_tokens"], data["output_tokens"],

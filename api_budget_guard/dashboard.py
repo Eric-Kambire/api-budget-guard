@@ -3,7 +3,6 @@ from html import escape
 
 from .pricing import money
 
-
 STYLE = """
 *{box-sizing:border-box}
 :root{color:#192d31;background:#f3f5f4;font-family:system-ui,sans-serif;font-size:15px}
