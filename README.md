@@ -85,7 +85,10 @@ Amounts on the command line are in USD. The Python API and JSON output use integ
 api-budget-guard --db local.sqlite3 init --daily 2.50 --weekly 10 --monthly 25
 api-budget-guard --db local.sqlite3 reserve 0.12 --label summaries --key task-42
 api-budget-guard --db local.sqlite3 pending
+api-budget-guard --db local.sqlite3 pending --verbose
 ```
+
+`pending --verbose` lists holds oldest first with their original UTC date and label. Neither form shows request keys.
 
 Replace `TICKET` with the ID printed by `reserve`. After confirming the charge:
 

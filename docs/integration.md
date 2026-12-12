@@ -38,7 +38,7 @@ ledger.settle(ticket, usd("0.09"))
 ```
 
 - `Budget.open(path)` reads configured caps. In v0.1, the caps are fixed per file. Starting a fresh ledger also starts new balances. Never switch files to reset an active budget unintentionally.
-- `pending()` includes unresolved tickets from prior months. They remain in their original windows. The app never expires a hold on the assumption that an API call was free.
+- `pending()` includes unresolved tickets from prior months. They remain in their original windows. The app never expires a hold on the assumption that an API call was free. `pending_details()` returns the same holds oldest first with their original UTC date and label, and never includes request keys.
 - `settle(ticket, amount)` is idempotent for the same amount. A different amount raises `ValueError`. Confirm billing before settling. `cancel` settles at zero.
 - Keys are unique for the life of the ledger. Reuse of a key cannot dispatch a second call. Retries performed inside your SDK are invisible to the library. Account for them in your bound or manage retries explicitly.
 - There is no automatic pruning. Keep the database on a local disk. Back it up with SQLite's online backup API or when no process is writing. Use a dedicated service for multi-host deployments.

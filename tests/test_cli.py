@@ -2,8 +2,10 @@ import io
 import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from api_budget_guard import Budget
 from api_budget_guard.__main__ import main
@@ -48,6 +50,26 @@ class CliTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.cli("dashboard", str(self.html))
         self.assertEqual(html, self.html.read_text(encoding="utf-8"))
+
+    def test_pending_verbose_shows_date_and_label_only(self):
+        self.cli("init", "--monthly", "25")
+        with patch.object(Budget, "_today", return_value=date(2026, 11, 3)):
+            old = Budget.open(self.db).reserve(50_000, label="old-job", key="secret-old")
+        with patch.object(Budget, "_today", return_value=date(2026, 12, 12)):
+            budget = Budget.open(self.db)
+            first = budget.reserve(50_000, label="same-a")
+            second = budget.reserve(50_000, label="same-b")
+            settled = budget.reserve(70_000, label="settled")
+            budget.settle(settled, 10_000)
+        self.assertCountEqual(self.cli("pending").splitlines(),
+                              [f"{ticket} $0.05" for ticket in (old, first, second)])
+        verbose = self.cli("pending", "--verbose").splitlines()
+        self.assertEqual(verbose, [
+            f"2026-11-03 {old} old-job $0.05",
+            f"2026-12-12 {first} same-a $0.05",
+            f"2026-12-12 {second} same-b $0.05",
+        ])
+        self.assertNotIn("secret-old", "\n".join(verbose))
 
     def test_errors(self):
         with self.assertRaises(SystemExit):

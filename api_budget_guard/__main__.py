@@ -82,7 +82,9 @@ def main(argv=None):
     settle.add_argument("ticket")
     settle.add_argument("actual", type=usd)
     commands.add_parser("cancel", help="Confirm zero charge").add_argument("ticket")
-    commands.add_parser("pending", help="Show unresolved tickets across all months")
+    pending = commands.add_parser("pending", help="Show unresolved tickets across all months")
+    pending.add_argument("--verbose", action="store_true",
+                         help="Include the reservation date and label")
     dashboard = commands.add_parser("dashboard", help="Save a new offline HTML snapshot")
     dashboard.add_argument("output", type=Path)
     dashboard.add_argument("--alert", type=int, default=80)
@@ -109,8 +111,13 @@ def main(argv=None):
         elif cmd == "cancel":
             guard.cancel(args.ticket)
         elif cmd == "pending":
-            for ticket, value in guard.pending().items():
-                print(ticket, money(value))
+            if args.verbose:
+                for reservation in guard.pending_details():
+                    print(reservation.day, reservation.ticket, reservation.label,
+                          money(reservation.estimate))
+            else:
+                for ticket, value in guard.pending().items():
+                    print(ticket, money(value))
         elif cmd == "dashboard":
             _export(guard, args.output)
     except (OSError, sqlite3.Error, KeyError, ValueError, BudgetExceeded, DuplicateRequest) as exc:
