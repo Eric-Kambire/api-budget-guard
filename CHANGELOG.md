@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Dashboard history is selectable: 7, 14 (default) or 30 days via `Budget.snapshot`, `dashboard.render` and the `--days` CLI option.
+
 ## 0.1.0
 
 Initial development release.

@@ -11,8 +11,8 @@ from . import Budget, BudgetExceeded, DuplicateRequest, money, usd
 from .dashboard import render
 
 
-def _export(guard, path, *, demo=False):
-    html = render(guard, demo=demo)
+def _export(guard, path, *, demo=False, history_days=14):
+    html = render(guard, history_days, demo=demo)
     with path.open("x", encoding="utf-8") as stream:
         stream.write(html)
     print(f"Saved {path}")
@@ -26,7 +26,7 @@ class _DemoBudget(Budget):
         return self.day
 
 
-def _demo(output):
+def _demo(output, history_days=14):
     with TemporaryDirectory() as tmp:
         guard = _DemoBudget(Path(tmp) / "demo.sqlite3", monthly_limit=usd(50),
                        weekly_limit=usd(20), daily_limit=usd(10))
@@ -47,7 +47,7 @@ def _demo(output):
         except BudgetExceeded as exc:
             print(f"Blocked before dispatch: {exc}")
         if output:
-            _export(guard, output, demo=True)
+            _export(guard, output, demo=True, history_days=history_days)
         _status(guard, False)
 
 
@@ -65,8 +65,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=Path("budget.sqlite3"), help="Ledger path")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("demo", help="Run offline with temporary data").add_argument(
-        "--html", type=Path, help="New HTML snapshot path")
+    demo = commands.add_parser("demo", help="Run offline with temporary data")
+    demo.add_argument("--html", type=Path, help="New HTML snapshot path")
+    demo.add_argument("--days", "--history-days", dest="history_days", type=int,
+                      choices=(7, 14, 30), default=14,
+                      help="Days of history in the HTML snapshot (default 14)")
     init = commands.add_parser("init", help="Create a ledger with fixed UTC limits")
     init.add_argument("--monthly", type=usd, required=True)
     init.add_argument("--weekly", type=usd)
@@ -88,11 +91,14 @@ def main(argv=None):
     dashboard = commands.add_parser("dashboard", help="Save a new offline HTML snapshot")
     dashboard.add_argument("output", type=Path)
     dashboard.add_argument("--alert", type=int, default=80)
+    dashboard.add_argument("--days", "--history-days", dest="history_days", type=int,
+                           choices=(7, 14, 30), default=14,
+                           help="Days of history in the chart (default 14)")
     args = parser.parse_args(argv)
     try:
         cmd = args.command
         if cmd == "demo":
-            _demo(args.html)
+            _demo(args.html, args.history_days)
             return
         if cmd == "init":
             if args.db.exists():
@@ -119,7 +125,7 @@ def main(argv=None):
                 for ticket, value in guard.pending().items():
                     print(ticket, money(value))
         elif cmd == "dashboard":
-            _export(guard, args.output)
+            _export(guard, args.output, history_days=args.history_days)
     except (OSError, sqlite3.Error, KeyError, ValueError, BudgetExceeded, DuplicateRequest) as exc:
         parser.error(str(exc))
 
