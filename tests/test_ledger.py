@@ -28,6 +28,65 @@ class BudgetTests(unittest.TestCase):
         for r in self.b.reports():
             self.assertEqual((r.spent, r.held, r.requests, r.pending), (20, 0, 1, 0))
 
+    @patch("api_budget_guard.ledger.time")
+    def test_ttl_boundary_and_late_charge(self, clock):
+        clock.return_value = 100.5
+        ticket = self.b.reserve(80, ttl=10, key="once")
+        permanent = self.b.reserve(20)
+        clock.return_value = 110.49
+        with self.assertRaises(BudgetExceeded):
+            self.b.reserve(1)
+        self.assertEqual(self.b.pending(), {ticket: 80, permanent: 20})
+        clock.return_value = 110.5
+        reopened = Budget.open(self.path)
+        reports, groups, _ = reopened.snapshot()
+        self.assertEqual(groups, [("other", 2, 0, 20)])
+        for r in reports:
+            self.assertEqual((r.held, r.pending, r.requests), (20, 1, 2))
+        self.assertEqual(self.b.pending(), {permanent: 20})
+        with self.assertRaises(DuplicateRequest):
+            self.b.reserve(1, key="once")
+        reopened.reserve(80)
+        self.b.settle(ticket, 50)
+        self.b.settle(ticket, 50)
+        for r in self.b.reports():
+            self.assertEqual((r.spent, r.held, r.pending), (50, 100, 2))
+
+    @patch("api_budget_guard.ledger.time")
+    def test_concurrent_expiry_releases_once(self, clock):
+        clock.return_value = 0
+        self.b.reserve(100, ttl=1)
+        clock.return_value = 1
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            tickets = list(workers.map(self.b.reserve, [25] * 4))
+        self.assertEqual(set(self.b.pending()), set(tickets))
+        self.assertEqual(self.b.reports()[0].remaining, 0)
+
+    def test_v1_ledger_preserves_existing_holds(self):
+        path = self.path.parent / "v1.db"
+        db = sqlite3.connect(path)
+        try:
+            db.executescript("""
+                PRAGMA user_version=1;
+                CREATE TABLE calls(ticket TEXT PRIMARY KEY, day TEXT, label TEXT,
+                    request_key TEXT UNIQUE, estimate INTEGER, actual INTEGER);
+                INSERT INTO calls VALUES ('old', '2026-12-12', 'job', NULL, 20, NULL);
+                CREATE TABLE totals(period TEXT, start TEXT, spent INTEGER DEFAULT 0,
+                    held INTEGER, requests INTEGER, pending INTEGER, PRIMARY KEY(period,start));
+                INSERT INTO totals VALUES ('monthly', '2026-12-01', 0, 20, 1, 1);
+            """)
+        finally:
+            db.close()
+        guard = Budget(path, monthly_limit=100)
+        guard.reserve(80, ttl=60)
+        self.assertEqual(guard.pending()["old"], 20)
+        self.assertEqual(Budget.open(path).reports()[0].remaining, 0)
+
+    def test_invalid_ttl(self):
+        for ttl in (True, -1, 0, 1.5):
+            with self.assertRaises(ValueError):
+                self.b.reserve(1, ttl=ttl)
+
     def test_alert_config(self):
         self.b.reserve(60)
         self.assertFalse(self.b.reports()[0].alert)
@@ -53,7 +112,7 @@ class BudgetTests(unittest.TestCase):
             db.execute("CREATE TABLE other(col)")
             with self.assertRaises(ValueError):
                 Budget(other, monthly_limit=5)
-            db.execute("PRAGMA user_version=2")
+            db.execute("PRAGMA user_version=3")
             with self.assertRaises(ValueError):
                 Budget(other, monthly_limit=5)
         finally:
