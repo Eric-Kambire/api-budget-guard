@@ -1,0 +1,11 @@
+# Default owner for the whole repository.
+# Replace @your-username with your GitHub username or a team like @org/team,
+# then uncomment the line below.
+#
+# *       @your-username
+#
+# Examples:
+# /docs/  @docs-team
+# *.yml   @devops-team
+
+# contrib-pipeline:codeowners
