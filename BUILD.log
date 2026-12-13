@@ -1,0 +1,61 @@
+# BUILD.log
+date: 2026-12-13T08:28:35Z
+repo: https://github.com/NewFlipper/api-budget-guard.git
+branch: main
+mode: --pr
+merged: 20
+skipped: 0
+failed: 0
+
+## git log (main, latest 60)
+ffa7b68 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #29 from NewFlipper/sim-contributor-20-adr
+8f3f1f2 (origin/sim-contributor-20-adr, sim-contributor-20-adr) docs: add ADR 0001 record architecture decisions
+4373450 Merge pull request #28 from NewFlipper/sim-contributor-19-docs-index
+b72dc3a (origin/sim-contributor-19-docs-index, sim-contributor-19-docs-index) docs: add documentation index
+9a0f77c Merge pull request #27 from NewFlipper/sim-contributor-18-git-blame-ignore
+eed320c (origin/sim-contributor-18-git-blame-ignore, sim-contributor-18-git-blame-ignore) chore: add .git-blame-ignore-revs
+fcd6bd8 Merge pull request #26 from NewFlipper/sim-contributor-17-docs-releasing
+df69caa (origin/sim-contributor-17-docs-releasing, sim-contributor-17-docs-releasing) docs: add release process guide
+27980c5 Merge pull request #25 from NewFlipper/sim-contributor-16-docs-development
+58846d3 (origin/sim-contributor-16-docs-development, sim-contributor-16-docs-development) docs: add development setup guide
+7244b49 Merge pull request #24 from NewFlipper/sim-contributor-15-codeowners
+9d72a80 (origin/sim-contributor-15-codeowners, sim-contributor-15-codeowners) chore: add CODEOWNERS
+144b6a9 Merge pull request #23 from NewFlipper/sim-contributor-14-codecov
+a158190 (origin/sim-contributor-14-codecov, sim-contributor-14-codecov) ci: add codecov configuration
+b6ac48b Merge pull request #22 from NewFlipper/sim-contributor-13-stale
+92a3657 (origin/sim-contributor-13-stale, sim-contributor-13-stale) ci: add stale issue workflow
+6883cb9 Merge pull request #21 from NewFlipper/sim-contributor-12-links
+bc3442d (origin/sim-contributor-12-links, sim-contributor-12-links) ci: add markdown link checker
+f142eb6 Merge pull request #20 from NewFlipper/sim-contributor-11-precommit
+715c6ed (origin/sim-contributor-11-precommit, sim-contributor-11-precommit) chore: add pre-commit config
+764c919 Merge pull request #19 from NewFlipper/sim-contributor-10-dockerignore
+7052baa (origin/sim-contributor-10-dockerignore, sim-contributor-10-dockerignore) chore: add .dockerignore
+848a75c Merge pull request #18 from NewFlipper/sim-contributor-09-makefile
+cb8bfe7 (origin/sim-contributor-09-makefile, sim-contributor-09-makefile) build: add Makefile with common targets
+573187d Merge pull request #17 from NewFlipper/sim-contributor-08-gitattributes
+196f67e (origin/sim-contributor-08-gitattributes, sim-contributor-08-gitattributes) chore: add .gitattributes
+7baf1cf Merge pull request #16 from NewFlipper/sim-contributor-07-editorconfig
+b5801cc (origin/sim-contributor-07-editorconfig, sim-contributor-07-editorconfig) chore: add .editorconfig
+ea014be Merge pull request #15 from NewFlipper/sim-contributor-06-dependency-review
+8fcfc42 (origin/sim-contributor-06-dependency-review, sim-contributor-06-dependency-review) ci: add dependency review on PRs
+a1a1f42 Merge pull request #14 from NewFlipper/sim-contributor-05-scorecard
+d248942 (origin/sim-contributor-05-scorecard, sim-contributor-05-scorecard) ci: add OpenSSF Scorecard analysis
+e8f3989 Merge pull request #13 from NewFlipper/sim-contributor-04-code-of-conduct
+8ac6876 (origin/sim-contributor-04-code-of-conduct, sim-contributor-04-code-of-conduct) docs: add code of conduct
+661ceac Merge pull request #12 from NewFlipper/sim-contributor-03-devcontainer
+a4e08c2 (origin/sim-contributor-03-devcontainer, sim-contributor-03-devcontainer) chore: add devcontainer config
+ec45244 Merge pull request #11 from NewFlipper/sim-contributor-02-citation
+e988802 (origin/sim-contributor-02-citation, sim-contributor-02-citation) docs: add CITATION.cff
+c7944e8 Merge pull request #10 from NewFlipper/sim-contributor-01-codeql
+de5d36c (origin/sim-contributor-01-codeql, sim-contributor-01-codeql) ci: add CodeQL security analysis
+7309a37 chore: add automated contributors pipeline
+df1b15c Merge pull request #9 from flaviomartil/fix/issue-7
+ec61c14 fix: address PR review feedback
+7e508f9 fix: make the dashboard history range configurable (#7)
+2783e79 Merge pull request #8 from HoosseinRahimi/issue-6-pending-verbose
+5b844e8 Show reservation date and label in pending --verbose
+3088b0a Declare the Python 3.10 TOML parser separately so Dependabot can resolve coverage
+27caca9 Group maintenance updates and report public adoption metrics without downloading artifacts
+98d489f Fix Python 3.10 coverage setup, refine input validation and check dashboard layouts in Chrome
+0f68850 Build API Budget Guard 0.1.0 with SQLite reservations, usage adapters, CLI, tests and release workflows
+32ddbc2 Initial commit
