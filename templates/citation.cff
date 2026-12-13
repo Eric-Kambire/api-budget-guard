@@ -1,0 +1,10 @@
+# contrib-pipeline:citation
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: api-budget-guard
+abstract: "Budget guardrails for API usage."
+authors:
+  - name: "api-budget-guard contributors"
+repository-code: "https://github.com/NewFlipper/api-budget-guard"
+license: MIT

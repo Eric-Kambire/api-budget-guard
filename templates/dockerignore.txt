@@ -1,0 +1,23 @@
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# CI / project metadata
+.github
+.pre-commit-config.yaml
+.editorconfig
+
+# Docs
+docs
+*.md
+!README.md
+
+# Dependencies and build output
+node_modules
+__pycache__
+build
+dist
+*.log
+
+# contrib-pipeline:dockerignore

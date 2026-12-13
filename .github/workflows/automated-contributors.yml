@@ -1,0 +1,50 @@
+# Automated contributors pipeline.
+#
+# Daily (and on manual dispatch): reads contributors.json, creates one branch
+# per contributor, commits that contributor's assigned change, opens a pull
+# request, and merges it into the default branch. Idempotent — already-merged
+# contributions are skipped. Writes a summary to BUILD.log (committed to the
+# default branch and uploaded as a workflow artifact).
+#
+# Requirements:
+#   - Secret GH_PAT: personal access token with `repo` AND `workflow` scopes.
+#     Two contributions (ci, stale) add files under .github/workflows/, which
+#     the built-in GITHUB_TOKEN is not allowed to push. Without GH_PAT those
+#     two PRs will fail while the other 18 succeed.
+#   - Repo settings: "Allow merge commits" enabled (Settings > General > Pull Requests).
+name: automated-contributors
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # daily at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: automated-contributors
+  cancel-in-progress: false
+
+jobs:
+  contributors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run contributor pipeline
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x run-all.sh
+          ./run-all.sh . --pr
+
+      - name: Upload BUILD.log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BUILD-log
+          path: BUILD.log

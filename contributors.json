@@ -1,0 +1,24 @@
+{
+  "contributors": [
+    { "name": "sim-contributor-01", "email": "sim-contributor-01@example.com", "task": "codeql" },
+    { "name": "sim-contributor-02", "email": "sim-contributor-02@example.com", "task": "citation" },
+    { "name": "sim-contributor-03", "email": "sim-contributor-03@example.com", "task": "devcontainer" },
+    { "name": "sim-contributor-04", "email": "sim-contributor-04@example.com", "task": "code-of-conduct" },
+    { "name": "sim-contributor-05", "email": "sim-contributor-05@example.com", "task": "scorecard" },
+    { "name": "sim-contributor-06", "email": "sim-contributor-06@example.com", "task": "dependency-review" },
+    { "name": "sim-contributor-07", "email": "sim-contributor-07@example.com", "task": "editorconfig" },
+    { "name": "sim-contributor-08", "email": "sim-contributor-08@example.com", "task": "gitattributes" },
+    { "name": "sim-contributor-09", "email": "sim-contributor-09@example.com", "task": "makefile" },
+    { "name": "sim-contributor-10", "email": "sim-contributor-10@example.com", "task": "dockerignore" },
+    { "name": "sim-contributor-11", "email": "sim-contributor-11@example.com", "task": "precommit" },
+    { "name": "sim-contributor-12", "email": "sim-contributor-12@example.com", "task": "links" },
+    { "name": "sim-contributor-13", "email": "sim-contributor-13@example.com", "task": "stale" },
+    { "name": "sim-contributor-14", "email": "sim-contributor-14@example.com", "task": "codecov" },
+    { "name": "sim-contributor-15", "email": "sim-contributor-15@example.com", "task": "codeowners" },
+    { "name": "sim-contributor-16", "email": "sim-contributor-16@example.com", "task": "docs-development" },
+    { "name": "sim-contributor-17", "email": "sim-contributor-17@example.com", "task": "docs-releasing" },
+    { "name": "sim-contributor-18", "email": "sim-contributor-18@example.com", "task": "git-blame-ignore" },
+    { "name": "sim-contributor-19", "email": "sim-contributor-19@example.com", "task": "docs-index" },
+    { "name": "sim-contributor-20", "email": "sim-contributor-20@example.com", "task": "adr" }
+  ]
+}
