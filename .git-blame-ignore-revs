@@ -1,0 +1,8 @@
+# contrib-pipeline:git-blame-ignore-revs
+#
+# List full commit SHAs (one per line) that `git blame` should ignore —
+# typically mass-reformat or mass-rename commits. Enable locally with:
+#
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# GitHub respects this file automatically in its blame view.
