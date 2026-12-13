@@ -1,0 +1,11 @@
+{
+  // contrib-pipeline:devcontainer
+  "name": "api-budget-guard",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -r requirements-dev.txt && pip install -e .",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-python.vscode-pylance"]
+    }
+  }
+}
