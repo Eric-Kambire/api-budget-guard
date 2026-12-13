@@ -35,7 +35,7 @@ def main():
             _check(browser, Path("sample.html"), 14)
             with TemporaryDirectory() as tmp:
                 sample30 = Path(tmp) / "sample30.html"
-                subprocess.run([sys.executable, "-m", "api_budget_guard", "demo",
+                subprocess.run([sys.executable, "-I", "-m", "api_budget_guard", "demo",
                                 "--html", str(sample30), "--days", "30"], check=True)
                 _check(browser, sample30, 30)
         finally:

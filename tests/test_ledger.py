@@ -238,6 +238,9 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(groups30, groups)
 
     def test_snapshot_leap_day(self):
+        self.day.return_value = date(2024, 2, 1)
+        early = self.b.reserve(5, label="early")
+        self.b.settle(early, 5)
         self.day.return_value = date(2024, 2, 29)
         leap = self.b.reserve(50, label="leap")
         self.b.settle(leap, 40)
@@ -251,5 +254,5 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual((reports[-1].start, reports[-1].spent), ("2024-03-01", 0))
         self.assertEqual(groups, [])
         _, _, month = self.b.snapshot(30)
-        self.assertEqual((len(month), month[0]), (30, ("2024-02-01", 0)))
+        self.assertEqual((len(month), month[0]), (30, ("2024-02-01", 5)))
         self.assertIn(("2024-02-29", 40), month)
