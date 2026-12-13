@@ -12,6 +12,14 @@ from .pricing import amount, money
 
 T = TypeVar("T")
 
+HISTORY_DAYS = (7, 14, 30)
+
+
+def _history_days(value):
+    if type(value) is not int or value not in HISTORY_DAYS:
+        raise ValueError("History must be 7, 14 or 30 days")
+    return value
+
 
 class BudgetExceeded(Exception):
     """A budget would be exceeded before dispatch."""
@@ -216,8 +224,17 @@ class Budget:
         self.settle(ticket, charge(response))
         return response
 
-    def snapshot(self):
-        """Read current limits, daily history and month-to-date groups consistently."""
+    def snapshot(self, history_days: int = 14, *, days: int | None = None):
+        """Read current limits, daily history and month-to-date groups consistently.
+
+        ``history_days`` (alias ``days``) selects 7, 14 or 30 days of daily
+        history ending today (UTC), defaulting to 14. The UTC calendar
+        reports and month-to-date groups are independent of this range.
+        Days with no settled calls are included with a spend of zero.
+        """
+        if days is not None:
+            history_days = days
+        history_days = _history_days(history_days)
         with self._transaction(write=False) as db:
             today = self._today()
             reports = list(self._reports(db, today))
@@ -227,10 +244,10 @@ class Budget:
                 FROM calls WHERE day BETWEEN ? AND ?
                 GROUP BY label ORDER BY 3 DESC, 4 DESC, label
             """, (today.replace(day=1).isoformat(), today.isoformat())).fetchall()
-            first = today - timedelta(days=13)
+            first = today - timedelta(days=history_days - 1)
             history = dict(db.execute("""
                 SELECT day, COALESCE(SUM(actual), 0) FROM calls
                 WHERE day BETWEEN ? AND ? GROUP BY day
             """, (first.isoformat(), today.isoformat())))
-            days = [(first + timedelta(days=i)).isoformat() for i in range(14)]
-            return reports, groups, [(day, history.get(day, 0)) for day in days]
+            day_names = [(first + timedelta(days=i)).isoformat() for i in range(history_days)]
+            return reports, groups, [(day, history.get(day, 0)) for day in day_names]

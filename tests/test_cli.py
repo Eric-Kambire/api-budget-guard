@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
@@ -80,6 +81,68 @@ class CliTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as err:
                 self.cli(*cmd)
             self.assertEqual(err.exception.code, 2)
+
+    def test_dashboard_history_range_cli(self):
+        self.cli("init", "--monthly", "25")
+        self.cli("dashboard", str(self.html), "--days", "30")
+        html = self.html.read_text(encoding="utf-8")
+        self.assertEqual(html.count('class="day"'), 30)
+        self.assertIn("Last 30 days", html)
+        week = self.html.with_name("week.html")
+        self.cli("dashboard", str(week), "--history-days", "7")
+        self.assertEqual(week.read_text(encoding="utf-8").count('class="day"'), 7)
+        month = self.html.with_name("month.html")
+        with self.assertRaises(SystemExit) as err:
+            self.cli("dashboard", str(month), "--days", "15")
+        self.assertEqual(err.exception.code, 2)
+        self.assertFalse(month.exists())
+        demo = self.html.with_name("demo30.html")
+        self.cli("demo", "--html", str(demo), "--days", "30")
+        self.assertEqual(demo.read_text(encoding="utf-8").count('class="day"'), 30)
+        with self.assertRaises(SystemExit):
+            self.cli("demo", "--html", str(self.html.with_name("demo8.html")), "--days", "8")
+
+    def test_render_history_ranges_align_bars_and_rows(self):
+        b = Budget(self.db, monthly_limit=10_000_000)
+        with patch.object(Budget, "_today", return_value=date(2024, 2, 29)):
+            b.settle(b.reserve(500_000, label="leap"), 400_000)
+        with patch.object(Budget, "_today", return_value=date(2024, 3, 1)):
+            b.settle(b.reserve(250_000, label="march"), 200_000)
+            for count in (7, 14, 30):
+                html = render(b, count)
+                self.assertEqual(html.count('class="day"'), count)
+                self.assertIn(f"Last {count} days", html)
+                self.assertIn(f"grid-template-columns:repeat({count},", html)
+                rows = re.findall(r"<tr><td>(\d{4}-\d{2}-\d{2})</td><td>([^<]+)</td></tr>", html)
+                self.assertEqual(len(rows), count)
+                _, _, days = b.snapshot(count)
+                self.assertEqual([day for day, _ in rows], [day for day, _ in days])
+                values = dict(rows)
+                self.assertEqual(values["2024-02-29"], "$0.40")
+                self.assertEqual(values["2024-03-01"], "$0.20")
+                self.assertIn("$0.00", values.values())
+            self.assertEqual(render(b, days=7).count('class="day"'), 7)
+            self.assertNotIn("https://", render(b, 30))
+            self.assertNotIn("<script", render(b, 30).lower())
+            for bad in (0, 15, 31, True, "14", 14.0, None):
+                with self.assertRaises(ValueError):
+                    render(b, bad)
+            with self.assertRaises(ValueError):
+                render(b, history_days=15)
+
+    def test_render_empty_history(self):
+        b = Budget(self.db, monthly_limit=100)
+        with patch.object(Budget, "_today", return_value=date(2026, 12, 12)):
+            html = render(b, 30)
+        self.assertEqual(html.count('class="day"'), 30)
+        self.assertIn("Last 30 days", html)
+        self.assertIn("Peak $0.00", html)
+        self.assertIn("No requests this month.", html)
+        rows = re.findall(r"<tr><td>(\d{4}-\d{2}-\d{2})</td><td>([^<]+)</td></tr>", html)
+        self.assertEqual(len(rows), 30)
+        self.assertTrue(all(value == "$0.00" for _, value in rows))
+        self.assertEqual(rows[0][0], "2026-11-13")
+        self.assertEqual(rows[-1][0], "2026-12-12")
 
     def test_dashboard_escapes_labels(self):
         b = Budget(self.db, monthly_limit=100)

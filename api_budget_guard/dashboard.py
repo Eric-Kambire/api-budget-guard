@@ -1,6 +1,7 @@
 """Render private, self-contained HTML snapshots. No network or JavaScript."""
 from html import escape
 
+from .ledger import _history_days
 from .pricing import money
 
 STYLE = """
@@ -23,7 +24,8 @@ section{margin:18px 0}
 .spend{background:#087466}.hold{background:#eda945}
 .key{justify-content:flex-start;margin:14px 0;font-size:13px}
 .dot{display:inline-block;border-radius:50%;width:9px;height:9px;margin-right:4px}
-.chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:1.2%;margin-top:22px;text-align:center}
+.chart{display:grid;gap:1.2%;margin-top:22px;text-align:center}
+.chart.dense{gap:.4%}
 .slot{background:linear-gradient(#e7eeed 1px,transparent 1px) 0 0/100% 25%;height:126px;display:flex;align-items:end;border-bottom:1px solid #ccd9d7}
 .bar{width:100%;border-radius:5px 5px 0 0;background:#278b7e}
 .day:last-child .bar{background:#094c47}
@@ -34,6 +36,8 @@ th{color:#54676c;font-size:13px;font-weight:550}
 td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere;max-width:230px}
 .scroll{overflow:auto}footer{line-height:1.7}summary{cursor:pointer;color:#087466;margin-top:16px}
 @media(max-width:550px){main{padding:16px 12px}section,.cap{padding:15px}.day small{font-size:10px}
+.chart.dense .day small{visibility:hidden;font-size:9px}
+.chart.dense .day:nth-child(3n+1) small,.chart.dense .day:last-child small{visibility:visible}
 table{font-size:12px}td:first-child{min-width:65px}td,th{padding:9px 3px}}
 """
 
@@ -55,9 +59,13 @@ def _card(r):
     </div>"""
 
 
-def render(budget, *, demo=False):
-    reports, groups, days = budget.snapshot()
-    peak = max(1, max(v for _, v in days))
+def render(budget, history_days: int = 14, *, demo: bool = False, days: int | None = None):
+    """Render an offline snapshot with 7, 14 or 30 days of history (default 14)."""
+    if days is not None:
+        history_days = days
+    history_days = _history_days(history_days)
+    reports, groups, days = budget.snapshot(history_days)
+    peak = max([1, *(v for _, v in days)])
     bars, rows = [], []
     for day, value in days:
         height = 0 if not value else max(1, 100 * value / peak)
@@ -71,6 +79,8 @@ def render(budget, *, demo=False):
         labels = '<tr><td colspan="4">No requests this month.</td></tr>'
     title = "Demo data" if demo else "Local snapshot"
     month = reports[-1]
+    last_day = days[-1][0] if days else ""
+    chart_class = "chart dense" if len(days) > 14 else "chart"
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -78,13 +88,13 @@ def render(budget, *, demo=False):
 <body><main><header><div class="logo"><svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true">
 <path fill="#087466" d="M15 1 28 6V15Q28 25 15 31Q2 25 2 15V6Z"/>
 <path stroke="white" stroke-width="3" d="M9 19V14M15 19V9M21 19V12"/></svg>
-API Budget Guard</div><small>{title} · {days[-1][0]} UTC</small></header>
+API Budget Guard</div><small>{title} · {last_day} UTC</small></header>
 <h1>Budget overview</h1>
 <div class="grid">{''.join(_card(r) for r in reports)}</div>
 <div class="key"><span><i class="dot spend"></i>Confirmed spend</span>
 <span><i class="dot hold"></i>Open reservations</span></div>
-<section><div class="line"><h2>Daily spend</h2><small>Last 14 days · Peak {money(peak if any(v for _, v in days) else 0)}</small></div>
-<div class="chart" aria-hidden="true">{''.join(bars)}</div>
+<section><div class="line"><h2>Daily spend</h2><small>Last {len(days)} days · Peak {money(peak if any(v for _, v in days) else 0)}</small></div>
+<div class="{chart_class}" style="grid-template-columns:repeat({len(days)},minmax(0,1fr))" aria-hidden="true">{''.join(bars)}</div>
 <details><summary>View daily values</summary><table><thead><tr><th>Date (UTC)</th><th>Spent</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></details></section>
 <section><div class="line"><h2>Month by label</h2>

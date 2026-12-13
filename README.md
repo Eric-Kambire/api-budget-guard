@@ -96,10 +96,12 @@ Replace `TICKET` with the ID printed by `reserve`. After confirming the charge:
 api-budget-guard --db local.sqlite3 settle TICKET 0.08
 api-budget-guard --db local.sqlite3 status --alert 75
 api-budget-guard --db local.sqlite3 status --json
-api-budget-guard --db local.sqlite3 dashboard report.html
+api-budget-guard --db local.sqlite3 dashboard report.html --days 30
 ```
 
 Use `cancel TICKET` only for a confirmed zero charge. Warnings appear in status output, reports and dashboard snapshots at 80% by default. No notifications leave your machine. Dashboard files are static and contain spending data. Keep them private.
+
+The dashboard chart and its expandable daily table default to the last 14 days. Pass `--days 7`, `--days 14` or `--days 30` (or `--history-days`) to `dashboard` to choose another range. Only the chart range changes; the daily, weekly and monthly caps still use UTC calendar windows, and days with no spend show as zero.
 
 ## More
 

@@ -186,3 +186,70 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(days[-1], ("2026-12-12", 12))
         self.assertEqual(len(days), 14)
         self.assertEqual(reports[-1].remaining, 972)
+
+    def test_snapshot_history_ranges(self):
+        self.b.settle(self.b.reserve(35, label="a"), 12)
+        self.assertEqual(self.b.snapshot(), self.b.snapshot(14))
+        self.assertEqual(self.b.snapshot(days=7), self.b.snapshot(7))
+        baseline = None
+        for count in (7, 14, 30):
+            reports, groups, days = self.b.snapshot(count)
+            self.assertEqual(len(days), count)
+            self.assertEqual(days[-1], ("2026-12-12", 12))
+            self.assertEqual(groups, [("a", 1, 12, 0)])
+            summary = [(r.period, r.start, r.spent, r.held, r.remaining) for r in reports]
+            if baseline is None:
+                baseline = summary
+            self.assertEqual(summary, baseline)
+        for bad in (0, 1, 6, 8, 15, 29, 31, -7, True, False, "30", 30.0, None):
+            with self.assertRaises(ValueError):
+                self.b.snapshot(bad)
+        with self.assertRaises(ValueError):
+            self.b.snapshot(history_days=15)
+        with self.assertRaises(ValueError):
+            self.b.snapshot(days=15)
+
+    def test_snapshot_empty_history(self):
+        reports, groups, days = self.b.snapshot(30)
+        self.assertEqual(groups, [])
+        self.assertEqual(len(days), 30)
+        self.assertEqual(days[0], ("2026-11-13", 0))
+        self.assertEqual(days[-1], ("2026-12-12", 0))
+        self.assertTrue(all(value == 0 for _, value in days))
+        self.assertEqual([r.spent for r in reports], [0, 0, 0])
+
+    def test_snapshot_month_boundary(self):
+        self.day.return_value = date(2026, 2, 27)
+        february = self.b.reserve(30, label="february")
+        self.b.settle(february, 20)
+        self.day.return_value = date(2026, 3, 2)
+        march = self.b.reserve(10, label="march")
+        self.b.settle(march, 5)
+        reports, groups, days = self.b.snapshot(7)
+        self.assertEqual(days, [
+            ("2026-02-24", 0), ("2026-02-25", 0), ("2026-02-26", 0),
+            ("2026-02-27", 20), ("2026-02-28", 0), ("2026-03-01", 0),
+            ("2026-03-02", 5),
+        ])
+        self.assertEqual((reports[-1].start, reports[-1].spent), ("2026-03-01", 5))
+        self.assertEqual(groups, [("march", 1, 5, 0)])
+        _, groups30, days30 = self.b.snapshot(30)
+        self.assertEqual((len(days30), days30[0]), (30, ("2026-02-01", 0)))
+        self.assertEqual(groups30, groups)
+
+    def test_snapshot_leap_day(self):
+        self.day.return_value = date(2024, 2, 29)
+        leap = self.b.reserve(50, label="leap")
+        self.b.settle(leap, 40)
+        self.day.return_value = date(2024, 3, 1)
+        reports, groups, days = self.b.snapshot(7)
+        self.assertEqual(days, [
+            ("2024-02-24", 0), ("2024-02-25", 0), ("2024-02-26", 0),
+            ("2024-02-27", 0), ("2024-02-28", 0), ("2024-02-29", 40),
+            ("2024-03-01", 0),
+        ])
+        self.assertEqual((reports[-1].start, reports[-1].spent), ("2024-03-01", 0))
+        self.assertEqual(groups, [])
+        _, _, month = self.b.snapshot(30)
+        self.assertEqual((len(month), month[0]), (30, ("2024-02-01", 0)))
+        self.assertIn(("2024-02-29", 40), month)
