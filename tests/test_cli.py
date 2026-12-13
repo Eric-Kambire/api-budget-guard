@@ -33,6 +33,17 @@ class CliTests(unittest.TestCase):
         self.assertFalse(self.db.exists())
         self.assertIn("Demo data", self.html.read_text(encoding="utf-8"))
 
+    @patch("api_budget_guard.ledger.time")
+    def test_expired_ticket_visible_only_in_verbose_pending(self, clock):
+        clock.return_value = 100
+        self.cli("init", "--monthly", "1")
+        ticket = self.cli("reserve", "1", "--ttl", "300")
+        clock.return_value = 400
+        self.assertEqual(self.cli("pending"), "")
+        self.assertIn(f"{ticket} other $1.00 [expired]", self.cli("pending", "--verbose"))
+        self.cli("cancel", ticket)
+        self.assertEqual(self.cli("pending", "--verbose"), "")
+
     def test_lifecycle(self):
         self.cli("init", "--monthly", "25", "--daily", "2")
         t = self.cli("reserve", "1.50", "--key", "demo", "--label", "Agent")

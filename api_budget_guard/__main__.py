@@ -80,6 +80,7 @@ def main(argv=None):
     reserve = commands.add_parser("reserve", help="Hold funds and print the ticket")
     reserve.add_argument("estimate", type=usd)
     reserve.add_argument("--key")
+    reserve.add_argument("--ttl", type=int, help="Release the hold after this many seconds")
     reserve.add_argument("--label", default="other")
     settle = commands.add_parser("settle", help="Record a final charge")
     settle.add_argument("ticket")
@@ -111,7 +112,7 @@ def main(argv=None):
         if cmd == "status":
             _status(guard, args.json)
         elif cmd == "reserve":
-            print(guard.reserve(args.estimate, key=args.key, label=args.label))
+            print(guard.reserve(args.estimate, key=args.key, label=args.label, ttl=args.ttl))
         elif cmd == "settle":
             guard.settle(args.ticket, args.actual)
         elif cmd == "cancel":
@@ -120,7 +121,7 @@ def main(argv=None):
             if args.verbose:
                 for reservation in guard.pending_details():
                     print(reservation.day, reservation.ticket, reservation.label,
-                          money(reservation.estimate))
+                          money(reservation.estimate) + (" [expired]" if reservation.expired else ""))
             else:
                 for ticket, value in guard.pending().items():
                     print(ticket, money(value))

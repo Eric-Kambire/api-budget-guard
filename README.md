@@ -90,6 +90,10 @@ api-budget-guard --db local.sqlite3 pending --verbose
 
 `pending --verbose` lists holds oldest first with their original UTC date and label. Neither form shows request keys.
 
+Holds normally last until settlement or cancellation. For unattended jobs, `reserve 0.12 --ttl 300` (Python: `budget.reserve(usd("0.12"), ttl=300)`) releases the hold after 300 seconds. The next ledger operation marks it `[expired]` in `pending --verbose`. The key remains reserved. An expired hold no longer protects the cap, so reconcile any late provider charge with `settle` using the original ticket.
+
+Opening a v1 ledger upgrades it to v2. Upgrade all workers together.
+
 Replace `TICKET` with the ID printed by `reserve`. After confirming the charge:
 
 ```sh

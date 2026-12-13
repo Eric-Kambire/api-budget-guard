@@ -5,6 +5,7 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from time import time
 from typing import TypeVar
 from uuid import uuid4
 
@@ -57,6 +58,7 @@ class Reservation:
     day: str
     label: str
     estimate: int
+    expired: bool = False
 
 
 def _starts(day: date):
@@ -89,13 +91,12 @@ class Budget:
         for key, limit in (("daily", daily_limit), ("weekly", weekly_limit)):
             if limit is not None:
                 self._limits[key] = amount(limit)
-        with self._transaction() as db:
+        with self._transaction(initialize=True) as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version == 0:
                 if db.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone():
                     raise ValueError("Refusing to initialize a non-empty database")
-                db.execute("PRAGMA user_version=1")
-            elif version != 1:
+            elif version not in (1, 2):
                 raise ValueError("Unknown ledger version")
             db.execute("CREATE TABLE IF NOT EXISTS limits "
                        "(period TEXT PRIMARY KEY, cap INTEGER NOT NULL)")
@@ -103,6 +104,12 @@ class Budget:
                 ticket TEXT PRIMARY KEY, day TEXT NOT NULL, label TEXT NOT NULL,
                 request_key TEXT UNIQUE, estimate INTEGER NOT NULL, actual INTEGER
             )""")
+            if version < 2:
+                db.execute("ALTER TABLE calls ADD COLUMN expires_at REAL")
+                db.execute("ALTER TABLE calls ADD COLUMN expired INTEGER NOT NULL DEFAULT 0")
+                db.execute("CREATE INDEX calls_due ON calls(expires_at) "
+                           "WHERE actual IS NULL AND expired=0 AND expires_at IS NOT NULL")
+                db.execute("PRAGMA user_version=2")
             db.execute("CREATE INDEX IF NOT EXISTS calls_day ON calls(day)")
             db.execute("""CREATE TABLE IF NOT EXISTS totals (
                 period TEXT, start TEXT, spent INTEGER DEFAULT 0, held INTEGER DEFAULT 0,
@@ -128,10 +135,31 @@ class Budget:
                    weekly_limit=limits.get("weekly"), alert_percent=alert_percent)
 
     @contextmanager
-    def _transaction(self, *, write=True):
+    def _transaction(self, *, write=True, initialize=False):
         with closing(sqlite3.connect(self.path, timeout=15)) as db, db:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            if not initialize:
+                due = ("SELECT ticket, day, estimate FROM calls "
+                       "WHERE actual IS NULL AND expired=0 AND expires_at<=?")
+                now = time()
+                if not write and db.execute(due, (now,)).fetchone():
+                    # Recheck under the writer lock in case another worker settled first.
+                    db.rollback()
+                    db.execute("BEGIN IMMEDIATE")
+                    write = True
+                    now = time()
+                if write:
+                    for ticket, day, estimate in db.execute(due, (now,)).fetchall():
+                        self._release(db, day, estimate)
+                        db.execute("UPDATE calls SET expired=1 WHERE ticket=?", (ticket,))
             yield db
+
+    def _release(self, db, day, estimate, actual=0, *, expired=False):
+        for period, start in _starts(date.fromisoformat(day)).items():
+            if period in self._limits:
+                db.execute("""UPDATE totals SET spent=spent+?, held=held-?, pending=pending-?
+                    WHERE period=? AND start=?""",
+                           (actual, 0 if expired else estimate, int(not expired), period, start))
 
     def _check_limits(self, db):
         if dict(db.execute("SELECT period, cap FROM limits")) != self._limits:
@@ -152,8 +180,11 @@ class Budget:
         with self._transaction(write=False) as db:
             return list(self._reports(db, day or self._today()))
 
-    def reserve(self, estimate: int, *, key: str | None = None, label: str = "other") -> str:
+    def reserve(self, estimate: int, *, key: str | None = None, label: str = "other",
+                ttl: int | None = None) -> str:
         """Reserve a positive upper bound before dispatch. Return a recovery ticket."""
+        if ttl is not None and not amount(ttl):
+            raise ValueError("TTL must be a positive number of seconds")
         if not amount(estimate):
             raise ValueError("A reservation must be positive")
         if key is not None:
@@ -176,20 +207,23 @@ class Budget:
                     held=held+excluded.held, requests=requests+1, pending=pending+1""",
                            (report.period, report.start, estimate))
             ticket = uuid4().hex
-            db.execute("INSERT INTO calls VALUES (?, ?, ?, ?, ?, NULL)",
-                       (ticket, day.isoformat(), label, key, estimate))
+            expires_at = time() + ttl if ttl is not None else None
+            db.execute("INSERT INTO calls(ticket, day, label, request_key, estimate, expires_at) "
+                       "VALUES (?, ?, ?, ?, ?, ?)",
+                       (ticket, day.isoformat(), label, key, estimate, expires_at))
             return ticket
 
     def pending(self) -> dict[str, int]:
-        """Return unresolved ticket IDs and estimates across all months."""
+        """Return active ticket IDs and estimates across all months."""
         with self._transaction(write=False) as db:
-            return dict(db.execute("SELECT ticket, estimate FROM calls WHERE actual IS NULL"))
+            return dict(db.execute("SELECT ticket, estimate FROM calls "
+                                   "WHERE actual IS NULL AND expired=0"))
 
     def pending_details(self) -> list[Reservation]:
         """Return unresolved reservations oldest first, without request keys."""
         with self._transaction(write=False) as db:
-            return [Reservation(*row) for row in db.execute(
-                "SELECT ticket, day, label, estimate FROM calls "
+            return [Reservation(*row[:4], expired=bool(row[4])) for row in db.execute(
+                "SELECT ticket, day, label, estimate, expired FROM calls "
                 "WHERE actual IS NULL ORDER BY day, rowid")]
 
     def settle(self, ticket: str, actual: int) -> None:
@@ -197,20 +231,17 @@ class Budget:
         amount(actual)
         with self._transaction() as db:
             self._check_limits(db)
-            row = db.execute("SELECT day, estimate, actual FROM calls WHERE ticket=?",
+            row = db.execute("SELECT day, estimate, actual, expired FROM calls WHERE ticket=?",
                              (ticket,)).fetchone()
             if row is None:
                 raise KeyError("Unknown ticket")
-            day, estimate, previous = row
+            day, estimate, previous, expired = row
             if previous is not None:
                 if previous != actual:
                     raise ValueError("Ticket already settled with a different amount")
                 return
+            self._release(db, day, estimate, actual, expired=expired)
             db.execute("UPDATE calls SET actual=? WHERE ticket=?", (actual, ticket))
-            for period, start in _starts(date.fromisoformat(day)).items():
-                if period in self._limits:
-                    db.execute("""UPDATE totals SET spent=spent+?, held=held-?, pending=pending-1
-                        WHERE period=? AND start=?""", (actual, estimate, period, start))
 
     def cancel(self, ticket: str) -> None:
         """Release a reservation only after confirming zero cost."""
@@ -240,7 +271,7 @@ class Budget:
             reports = list(self._reports(db, today))
             groups = db.execute("""
                 SELECT label, COUNT(*), COALESCE(SUM(actual), 0),
-                       SUM(CASE WHEN actual IS NULL THEN estimate ELSE 0 END)
+                       SUM(CASE WHEN actual IS NULL AND expired=0 THEN estimate ELSE 0 END)
                 FROM calls WHERE day BETWEEN ? AND ?
                 GROUP BY label ORDER BY 3 DESC, 4 DESC, label
             """, (today.replace(day=1).isoformat(), today.isoformat())).fetchall()
