@@ -93,6 +93,26 @@ class CliTests(unittest.TestCase):
                 self.cli(*cmd)
             self.assertEqual(err.exception.code, 2)
 
+    @patch.object(Budget, "_today", return_value=date(2026, 12, 12))
+    def test_reserve_and_settle_reject_invalid_amounts(self, _today):
+        self.cli("init", "--monthly", "25")
+        ticket = self.cli("reserve", "1")
+        original_balances = self.cli("status", "--json")
+
+        for command, field in ((("reserve",), "estimate"), (("settle", ticket), "actual")):
+            for value in ("abc", "-5", "0.123456789012345678901"):
+                with self.subTest(command=command[0], amount=value):
+                    stderr = io.StringIO()
+                    with redirect_stderr(stderr), self.assertRaises(SystemExit) as error:
+                        main(["--db", str(self.db), *command, value])
+
+                    self.assertEqual(error.exception.code, 2)
+                    message = stderr.getvalue()
+                    self.assertIn(f"argument {field}: invalid usd value: {value!r}", message)
+                    self.assertNotIn("Traceback", message)
+                    self.assertEqual(self.cli("pending"), f"{ticket} $1.00")
+                    self.assertEqual(self.cli("status", "--json"), original_balances)
+
     def test_dashboard_history_range_cli(self):
         self.cli("init", "--monthly", "25")
         self.cli("dashboard", str(self.html), "--days", "30")
