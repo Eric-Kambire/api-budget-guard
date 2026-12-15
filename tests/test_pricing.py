@@ -14,6 +14,26 @@ class PricingTests(unittest.TestCase):
         self.assertEqual(money(-1_050_000), "-$1.05")
         self.assertEqual(money(0), "$0.00")
 
+    def test_usd_money_round_trip(self):
+        cases = (
+            ("0", 0, "$0.00"),
+            ("0.000001", 1, "$0.000001"),
+            ("0.010000", 10_000, "$0.01"),
+            ("1.50", 1_500_000, "$1.50"),
+            ("999999.999999", 999_999_999_999, "$999,999.999999"),
+            # Adjacent microdollars beyond the exact integer range of a float.
+            ("9007199254.740992", 2**53, "$9,007,199,254.740992"),
+            ("9007199254.740993", 2**53 + 1, "$9,007,199,254.740993"),
+        )
+        for dollars, expected, display in cases:
+            with self.subTest(dollars=dollars):
+                micros = usd(dollars)
+                self.assertIs(type(micros), int)
+                self.assertEqual(micros, expected)
+                formatted = money(micros)
+                self.assertEqual(formatted, display)
+                self.assertEqual(usd(formatted.removeprefix("$").replace(",", "")), expected)
+
     def test_reject_ambiguous_amounts(self):
         for value in (True, 0.1, "1.0000001", "1e-80", None, "-2", "NaN", "inf", "x", "1e40"):
             with self.subTest(value=value), self.assertRaises((TypeError, ValueError)):
