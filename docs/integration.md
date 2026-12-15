@@ -23,6 +23,52 @@ assert money(rates.cost(usage)) == "$0.000227"
 
 Rates are examples in USD per million tokens. Check your own contract, model, region and billing tier. For mixed cache lifetimes, audio, images, search or other separately priced operations, supply a custom charge function or use the provider's final invoice amount. The helpers do not infer unreported charges. Rates can have up to six decimal places. Costs round up to the nearest microdollar after summing all categories. A free request can bypass the guard if you know it will never incur a charge. Reservations must be positive.
 
+## Wrap an OpenAI Chat Completions request
+
+Install the optional SDK with `python -m pip install openai` and configure
+`OPENAI_API_KEY` in your environment. Running this example can incur a charge.
+Replace the fictional rates with your model's rates first. The input ceiling
+assumes only the short fixed message below, including message overhead.
+Recalculate it if you change the prompt or add tools.
+
+```python
+from openai import OpenAI
+
+from api_budget_guard import Budget, BudgetExceeded, Rates, Usage, read_usage, usd
+
+client = OpenAI(max_retries=0)
+budget = Budget("chat.sqlite3", monthly_limit=usd("1.00"))
+rates = Rates(input="1.50", output="4.00", cached="0.15")
+output_limit = 128
+
+
+def send():
+    return client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[{"role": "user", "content": "Suggest a name for a blue bicycle."}],
+        max_completion_tokens=output_limit,
+    ).model_dump(exclude_none=True)
+
+
+try:
+    result = budget.run(
+        estimate=rates.cost(Usage(input=256, output=output_limit)),
+        send=send,
+        charge=lambda response: rates.cost(read_usage("openai", response["usage"])),
+        label="bike-names",
+    )
+except BudgetExceeded as error:
+    print("Blocked before dispatch:", error)
+else:
+    print(result["choices"][0]["message"]["content"])
+```
+
+Pass `send` as a function. Calling `send()` when constructing the arguments
+would contact the provider before the reservation. If the budget blocks the
+request, the SDK makes no network call. Automatic SDK retries are disabled
+so the estimate covers one attempt. If the outcome is uncertain or usage
+is missing, reconcile the pending hold before retrying.
+
 ## Recovery and retries
 
 For fine-grained control or async workloads, use the lower-level API around your own call. The SQLite methods are synchronous. In an event loop, move blocking work to a worker thread.
