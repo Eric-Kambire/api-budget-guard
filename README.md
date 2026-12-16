@@ -105,6 +105,7 @@ The dashboard chart and its expandable daily table default to the last 14 days. 
 
 ## More
 
+- [Operational FAQ](docs/faq.md)
 - [Provider adapters and integration limits](docs/integration.md)
 - [Runnable offline example](examples/offline.py)
 - [Contributing and local checks](CONTRIBUTING.md)
